@@ -1,0 +1,198 @@
+﻿@{
+    ViewBag.Title = "User Registration - jQuery CRUD";
+}
+
+<h2>User Registration (AJAX CRUD)</h2>
+
+<!-- ADD FORM -->
+<div class="card p-3 mb-3" style="width:70%">
+    <input type="hidden" id="UserId" />
+
+    <div class="form-group">
+        <label>First Name</label>
+        <input type="text" id="FirstName" class="form-control" />
+    </div>
+
+    <div class="form-group">
+        <label>Last Name</label>
+        <input type="text" id="LastName" class="form-control" />
+    </div>
+
+    <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="Email" class="form-control" />
+    </div>
+
+    <div class="form-group">
+        <label>Mobile</label>
+        <input type="text" id="Mobile" class="form-control" />
+    </div>
+
+    <div class="form-group">
+        <label>Address</label>
+        <textarea id="Address" class="form-control"></textarea>
+    </div>
+
+    <div class="form-group">
+        <label>Gender</label>
+        <select id="Gender" class="form-control">
+            <option value="">--Select--</option>
+            <option>Male</option>
+            <option>Female</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label>Country</label>
+        <input type="text" id="Country" class="form-control" />
+    </div>
+
+    <button id="btnSave" class="btn btn-primary mt-2">Save</button>
+    <button id="btnUpdate" class="btn btn-success mt-2" style="display:none;">Update</button>
+</div>
+
+<!-- TABLE -->
+<table class="table table-bordered table-striped" id="userTable" style="width:80%">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>First</th>
+            <th>Last</th>
+            <th>Email</th>
+            <th>Mobile</th>
+            <th>Gender</th>
+            <th>Country</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
+@section scripts {
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+    <script>
+$(document).ready(function () {
+    loadUsers();
+
+    function loadUsers() {
+        $.getJSON('/Home/GetUsers', function (data) {
+            var rows = '';
+            $.each(data, function (i, item) {
+                rows += `<tr>
+                    <td>${item.UserId}</td>
+                    <td>${item.FirstName}</td>
+                    <td>${item.LastName}</td>
+                    <td>${item.Email}</td>
+                    <td>${item.Mobile}</td>
+                    <td>${item.Gender}</td>
+                    <td>${item.Country}</td>
+                    <td>
+                        <button class="btn btn-sm btn-warning editBtn" data-id="${item.UserId}">Edit</button>
+                        <button class="btn btn-sm btn-danger delBtn" data-id="${item.UserId}">Delete</button>
+                    </td>
+                </tr>`;
+            });
+            $('#userTable tbody').html(rows);
+        });
+    }
+
+    // Add User
+    $('#btnSave').click(function () {
+        var user = {
+            FirstName: $('#FirstName').val(),
+            LastName: $('#LastName').val(),
+            Email: $('#Email').val(),
+            Mobile: $('#Mobile').val(),
+            Address: $('#Address').val(),
+            Gender: $('#Gender').val(),
+            Country: $('#Country').val()
+        };
+
+        $.ajax({
+            url: '/Home/AddUser',
+            type: 'POST',
+            data: user,
+            success: function (res) {
+                alert(res.message);
+                if (res.success) {
+                    loadUsers();
+                    clearForm();
+                }
+            }
+        });
+    });
+
+    // Edit button
+    $(document).on('click', '.editBtn', function () {
+        var row = $(this).closest('tr');
+        $('#UserId').val(row.find('td:eq(0)').text());
+        $('#FirstName').val(row.find('td:eq(1)').text());
+        $('#LastName').val(row.find('td:eq(2)').text());
+        $('#Email').val(row.find('td:eq(3)').text());
+        $('#Mobile').val(row.find('td:eq(4)').text());
+        $('#Gender').val(row.find('td:eq(5)').text());
+        $('#Country').val(row.find('td:eq(6)').text());
+
+        $('#btnSave').hide();
+        $('#btnUpdate').show();
+    });
+
+    // Update User
+    $('#btnUpdate').click(function () {
+        var user = {
+            UserId: $('#UserId').val(),
+            FirstName: $('#FirstName').val(),
+            LastName: $('#LastName').val(),
+            Email: $('#Email').val(),
+            Mobile: $('#Mobile').val(),
+            Address: $('#Address').val(),
+            Gender: $('#Gender').val(),
+            Country: $('#Country').val()
+        };
+
+        $.ajax({
+            url: '/Home/UpdateUser',
+            type: 'POST',
+            data: user,
+            success: function (res) {
+                alert(res.message);
+                if (res.success) {
+                    loadUsers();
+                    clearForm();
+                    $('#btnSave').show();
+                    $('#btnUpdate').hide();
+                }
+            }
+        });
+    });
+
+    // Delete User
+    $(document).on('click', '.delBtn', function () {
+        if (confirm('Are you sure you want to delete this record?')) {
+            var id = $(this).data('id');
+            $.ajax({
+                url: '/Home/DeleteUser',
+                type: 'POST',
+                data: { id: id },
+                success: function (res) {
+                    alert(res.message);
+                    if (res.success) loadUsers();
+                }
+            });
+        }
+    });
+
+    function clearForm() {
+        $('#UserId').val('');
+        $('#FirstName').val('');
+        $('#LastName').val('');
+        $('#Email').val('');
+        $('#Mobile').val('');
+        $('#Address').val('');
+        $('#Gender').val('');
+        $('#Country').val('');
+    }
+});
+    </script>
+}
